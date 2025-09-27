@@ -99,37 +99,63 @@ function AttendanceApp() {
       
       <main className="container mx-auto px-4 py-6 pb-20 md:pb-6">
         <Routes>
+          {/* Home route - redirects based on role */}
+          <Route path="/" element={
+            user.role === "admin" ? <AdminDashboard /> : <EmployeeDashboard />
+          } />
+
           {/* Employee Routes */}
-          {user.role === "staff" && (
-            <>
-              <Route path="/" element={<EmployeeDashboard />} />
-              <Route path="/history" element={<AttendanceHistory />} />
-              <Route path="/profile" element={<EmployeeProfile />} />
-            </>
-          )}
+          <Route path="/history" element={
+            user.role === "staff" ? <AttendanceHistory /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Staff only page.</p>
+            </div>
+          } />
+          
+          {/* Profile route available to all */}
+          <Route path="/profile" element={<EmployeeProfile />} />
           
           {/* Admin Routes */}
-          {user.role === "admin" && (
-            <>
-              <Route path="/" element={<AdminDashboard />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/admin/users" element={<UserManagement />} />
-              <Route path="/admin/reports" element={<Reports />} />
-              <Route path="/admin/settings" element={<Settings />} />
-              <Route path="/profile" element={<EmployeeProfile />} />
-            </>
-          )}
-
-          {/* Access Denied for staff trying to access admin routes */}
-          {user.role === "staff" && (
-            <Route path="/admin/*" element={
-              <div className="text-center py-12">
-                <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
-                <p className="text-muted-foreground mt-2">You don't have permission to view this page.</p>
-              </div>
-            } />
-          )}
+          <Route path="/admin" element={
+            user.role === "admin" ? <AdminDashboard /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Admin access required.</p>
+            </div>
+          } />
+          
+          <Route path="/admin/dashboard" element={
+            user.role === "admin" ? <AdminDashboard /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Admin access required.</p>
+            </div>
+          } />
+          
+          <Route path="/admin/users" element={
+            user.role === "admin" ? <UserManagement /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Admin access required.</p>
+            </div>
+          } />
+          
+          <Route path="/admin/reports" element={
+            user.role === "admin" ? <Reports /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Admin access required.</p>
+            </div>
+          } />
+          
+          <Route path="/admin/settings" element={
+            user.role === "admin" ? <Settings /> : 
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
+              <p className="text-muted-foreground mt-2">Admin access required.</p>
+            </div>
+          } />
           
           {/* 404 Route */}
           <Route path="*" element={<NotFound />} />
