@@ -1,5 +1,6 @@
 import { User, InsertUser, AttendanceRecord, InsertAttendanceRecord, GeofenceSettings, InsertGeofenceSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { MongoDBStorage } from "./mongodb-storage";
 
 // Storage interface for attendance management system
 export interface IStorage {
@@ -156,7 +157,20 @@ class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Create storage instance based on environment
+function createStorage(): IStorage {
+  const mongoUri = process.env.MONGODB_URI;
+  
+  if (mongoUri) {
+    console.log('📊 Using MongoDB storage');
+    return new MongoDBStorage();
+  } else {
+    console.log('📊 Using in-memory storage (MONGODB_URI not set)');
+    return new MemStorage();
+  }
+}
+
+export const storage = createStorage();
 
 // Database storage implementation - will be activated after schema push
 // Uncomment and import db dependencies when ready to switch to database

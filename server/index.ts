@@ -38,8 +38,15 @@ app.use((req, res, next) => {
 
 (async () => {
   // Seed database with initial data
-  const { seedDatabase } = await import("./seed");
-  await seedDatabase();
+  const mongoUri = process.env.MONGODB_URI;
+  
+  if (mongoUri) {
+    const { seedMongoDB } = await import("./mongodb-seed");
+    await seedMongoDB();
+  } else {
+    const { seedDatabase } = await import("./seed");
+    await seedDatabase();
+  }
   
   const server = await registerRoutes(app);
 
