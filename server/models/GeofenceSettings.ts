@@ -60,7 +60,7 @@ geofenceSettingsSchema.index({ isActive: 1 });
 
 // Update the updatedAt field before saving
 geofenceSettingsSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
+  this.updatedAt = new Date();
   next();
 });
 

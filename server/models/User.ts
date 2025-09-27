@@ -91,7 +91,7 @@ userSchema.pre('save', async function(next) {
 
 // Update the updatedAt field before saving
 userSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
+  this.updatedAt = new Date();
   next();
 });
 

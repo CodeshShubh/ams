@@ -84,8 +84,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Check password
-      const isValidPassword = await user.comparePassword(password);
+      // Check password using bcrypt directly since TypeScript compilation issue
+      const bcrypt = await import('bcryptjs');
+      const isValidPassword = await bcrypt.compare(password, user.password);
       if (!isValidPassword) {
         return res.status(401).json({
           success: false,

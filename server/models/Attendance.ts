@@ -108,7 +108,7 @@ attendanceSchema.pre('save', function(next) {
     }
   }
   
-  this.updatedAt = Date.now();
+  this.updatedAt = new Date();
   next();
 });
 
