@@ -9,6 +9,8 @@ import { useAppSelector, useAppDispatch } from "@/store";
 import { selectUser, logout } from "@/store/slices/authSlice";
 import { selectTheme, toggleTheme } from "@/store/slices/uiSlice";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { CloudinaryUpload } from "@/components/CloudinaryUpload";
+import { useToast } from "@/hooks/use-toast";
 import { User, Mail, Shield, Calendar, Settings, Moon, Sun, LogOut, Camera, Bell, Lock } from "lucide-react";
 import { format } from "date-fns";
 
@@ -16,11 +18,13 @@ export function EmployeeProfile() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
   const theme = useAppSelector(selectTheme);
+  const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    username: user?.username || ''
+    username: user?.username || '',
+    avatar: user?.avatar || ''
   });
 
   const handleSave = () => {
@@ -33,9 +37,18 @@ export function EmployeeProfile() {
     setFormData({
       name: user?.name || '',
       email: user?.email || '',
-      username: user?.username || ''
+      username: user?.username || '',
+      avatar: user?.avatar || ''
     });
     setIsEditing(false);
+  };
+
+  const handleAvatarUpload = (url: string) => {
+    setFormData(prev => ({ ...prev, avatar: url }));
+    toast({
+      title: "Avatar updated",
+      description: "Your profile picture has been updated successfully",
+    });
   };
 
   const handleLogout = () => {
@@ -77,25 +90,21 @@ export function EmployeeProfile() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Avatar Section */}
-          <div className="flex items-center space-x-4">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback className="text-lg">
-                {user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+          <div className="flex items-center space-x-6">
+            <CloudinaryUpload
+              currentAvatar={formData.avatar}
+              onUploadSuccess={handleAvatarUpload}
+              userInitials={user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+            />
             <div className="space-y-2">
               <h3 className="text-lg font-medium">{user.name}</h3>
               <Badge variant="outline" className="gap-1">
                 <Shield className="h-3 w-3" />
                 {user.role.toUpperCase()}
               </Badge>
-              <div>
-                <Button variant="outline" size="sm" className="gap-2" data-testid="button-change-avatar">
-                  <Camera className="h-4 w-4" />
-                  Change Photo
-                </Button>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Member since {format(new Date(user.createdAt), 'MMMM yyyy')}
+              </p>
             </div>
           </div>
 

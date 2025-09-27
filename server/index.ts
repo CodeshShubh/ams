@@ -37,6 +37,14 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize Cloudinary
+  try {
+    const { initializeCloudinary } = await import("./cloudinary.js");
+    await initializeCloudinary();
+  } catch (error) {
+    console.warn('⚠️ Cloudinary initialization failed:', error);
+  }
+
   // Seed database with initial data  
   // Temporarily disable MongoDB for development - will enable after fixing IP whitelist
   const mongoUri = null; // process.env.MONGODB_URI;
