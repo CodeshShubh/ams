@@ -91,4 +91,4 @@ geofenceSettingsSchema.methods.isLocationWithin = function(lat: number, lon: num
   return distance <= this.radius;
 };
 
-export default mongoose.model('GeofenceSettings', geofenceSettingsSchema);
+export default mongoose.models.GeofenceSettings || mongoose.model('GeofenceSettings', geofenceSettingsSchema);

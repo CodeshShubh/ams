@@ -167,4 +167,4 @@ attendanceSchema.statics.getMonthlyStats = function(userId: string, year: number
   ]);
 };
 
-export default mongoose.model('Attendance', attendanceSchema);
+export default mongoose.models.Attendance || mongoose.model('Attendance', attendanceSchema);

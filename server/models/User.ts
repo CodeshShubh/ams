@@ -112,4 +112,4 @@ userSchema.statics.findActive = function() {
   return this.find({ isActive: true });
 };
 
-export default mongoose.model('User', userSchema);
+export default mongoose.models.User || mongoose.model('User', userSchema);
