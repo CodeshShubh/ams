@@ -4,7 +4,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./components/ThemeProvider";
-import { AuthProvider, useAuthContext } from "./contexts/AuthContext";
+import { Provider } from "react-redux";
+import { store } from "./store";
+import { useAppSelector, useAppDispatch } from "./store";
+import { selectAuth, selectUser, selectAuthLoading, logout } from "./store/slices/authSlice";
+import { getCurrentUser } from "./store/slices/authSlice";
+import { selectIsCheckedIn, selectCurrentRecord } from "./store/slices/attendanceSlice";
+import { selectAdminStats, selectGeofenceSettings } from "./store/slices/adminSlice";
 import { Header } from "./components/Header";
 import { LoginPage } from "./components/LoginPage";
 import { EmployeeHome } from "./components/EmployeeHome";
@@ -14,8 +20,18 @@ import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
 function AttendanceApp() {
-  const { user, isLoading, login, logout, isAuthenticating } = useAuthContext();
+  const user = useAppSelector(selectUser);
+  const isLoading = useAppSelector(selectAuthLoading);
+  const isCheckedIn = useAppSelector(selectIsCheckedIn);
+  const currentRecord = useAppSelector(selectCurrentRecord);
+  const adminStats = useAppSelector(selectAdminStats);
+  const geofenceSettings = useAppSelector(selectGeofenceSettings);
+  const dispatch = useAppDispatch();
   const [location, setLocation] = useLocation();
+
+  const handleLogout = () => {
+    dispatch(logout());
+  };
 
   const getCurrentTab = () => {
     if (location === "/" || location === "") return "home";
@@ -25,6 +41,15 @@ function AttendanceApp() {
     if (location === "/settings") return "settings";
     return "home";
   };
+
+  // Initialize auth on app startup
+  useEffect(() => {
+    // Check if user has stored auth token
+    const token = localStorage.getItem('token');
+    if (token && !user) {
+      dispatch(getCurrentUser());
+    }
+  }, [dispatch, user]);
 
   // Auto-redirect logic
   useEffect(() => {
@@ -49,10 +74,10 @@ function AttendanceApp() {
     return (
       <Switch>
         <Route path="/login">
-          <LoginPage onLogin={login} isLoading={isAuthenticating} />
+          <LoginPage />
         </Route>
         <Route>
-          <LoginPage onLogin={login} isLoading={isAuthenticating} />
+          <LoginPage />
         </Route>
       </Switch>
     );
@@ -62,23 +87,60 @@ function AttendanceApp() {
     <div className="min-h-screen bg-background">
       <Header 
         user={user} 
-        onLogout={logout}
+        onLogout={handleLogout}
         onSettings={() => console.log("Settings clicked")}
       />
       
       <main className="container mx-auto px-4 py-6 pb-20 md:pb-6">
         <Switch>
-          <Route path="/" exact>
+          <Route path="/">
             {user.role === "staff" ? (
-              <EmployeeHome />
+              <EmployeeHome 
+                user={{
+                  name: user.name,
+                  lastCheckIn: currentRecord?.checkInTime || undefined,
+                  lastCheckOut: currentRecord?.checkOutTime || undefined,
+                  isCheckedIn: isCheckedIn,
+                  todayHours: currentRecord?.totalHours || undefined
+                }}
+                isOnline={true}
+                currentLocation="Office"
+                geofenceStatus="inside"
+              />
             ) : (
-              <AdminDashboard />
+              <AdminDashboard 
+                stats={adminStats || {
+                  totalEmployees: 0,
+                  checkedInToday: 0,
+                  pendingApprovals: 0,
+                  avgHoursThisWeek: 0
+                }}
+                geofence={geofenceSettings?.[0] || {
+                  latitude: 0,
+                  longitude: 0,
+                  radius: 100,
+                  address: "Not configured"
+                }}
+              />
             )}
           </Route>
           
           <Route path="/admin">
             {user.role === "admin" ? (
-              <AdminDashboard />
+              <AdminDashboard 
+                stats={adminStats || {
+                  totalEmployees: 0,
+                  checkedInToday: 0,
+                  pendingApprovals: 0,
+                  avgHoursThisWeek: 0
+                }}
+                geofence={geofenceSettings?.[0] || {
+                  latitude: 0,
+                  longitude: 0,
+                  radius: 100,
+                  address: "Not configured"
+                }}
+              />
             ) : (
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
@@ -113,14 +175,14 @@ function AttendanceApp() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <AuthProvider>
+      <Provider store={store}>
+        <ThemeProvider>
+          <TooltipProvider>
             <AttendanceApp />
             <Toaster />
-          </AuthProvider>
-        </TooltipProvider>
-      </ThemeProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </Provider>
     </QueryClientProvider>
   );
 }

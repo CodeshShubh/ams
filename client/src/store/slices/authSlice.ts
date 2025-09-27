@@ -8,7 +8,7 @@ export interface User {
   email: string;
   name: string;
   role: 'admin' | 'staff';
-  avatar?: string | null;
+  avatar?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
