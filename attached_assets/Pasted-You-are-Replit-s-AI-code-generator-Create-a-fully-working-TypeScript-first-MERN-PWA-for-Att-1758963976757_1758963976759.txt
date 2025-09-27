@@ -1,0 +1,100 @@
+You are Replit’s AI code generator. Create a fully working, TypeScript-first, **MERN PWA** for **Attendance Management** that runs end-to-end in a single Replit project, using **MongoDB (via Mongoose)** instead of Replit DB.
+
+### High-level
+- Monorepo structure:
+  - `/server`: Node 20 + Express + TypeScript + **Mongoose**
+  - `/client`: React 18 + Vite + TypeScript + Tailwind CSS
+- PWA-ready (manifest + service worker) with basic offline shell.
+- Single dev command runs both apps; prod build serves client from server.
+- Mobile-first UI; prepared for later packaging via PWABuilder.
+
+### Project structure & scripts
+- Root:
+  - `package.json` with workspaces `"server"` and `"client"`
+    - `dev` → run server (tsx) and client (vite) concurrently
+    - `build` → build client then server; copy client dist into `server/public`
+    - `start` → start server-only, serving static client
+  - `.replit` → `run = "npm run dev"`
+  - `replit.nix` w/ nodejs-20_x, git, bash
+  - `README.md` explaining env vars, Mongo setup, and quick start
+
+- `/server` (TypeScript):
+  - **Deps:** `express`, `mongoose`, `zod`, `cookie-parser`, `cors`, `jsonwebtoken`, `uuid`, `bcryptjs`, `multer`, `morgan`, `dayjs`, `helmet`
+  - **Dev:** `tsx`, `typescript`, `ts-node`, `@types/*`, `vitest`, `supertest`, `tsup`
+  - Files:
+    - `src/index.ts` bootstraps Express on `PORT=3000`, serves `/public`
+    - `src/config.ts` loads env (see **Env** below) + constants (TZ default `Asia/Kolkata`)
+    - `src/db.ts` connects to **MongoDB** with `mongoose.connect(MONGO_URL)`, logs ready; export models
+    - **Mongoose models** in `src/models/`:
+      - `User.ts` → `{ _id, name, email(unique, lowercase), role:'admin'|'staff', passwordHash, createdAt }` (+ indexes)
+      - `Attendance.ts` → `{ _id, userId(ObjectId), kind:'check-in'|'check-out', localTsISO, serverTsISO, geo:{lat,lng,accuracy?}, withinFence, distanceMeters?, status:'ok'|'rejected'|'needs-approval', device:{ua,platform?,appVersion?}, photoId?, clientId(unique), siteId?, orgId? }`
+        - **Indexes:** `{ userId:1, serverTsISO:-1 }`, `{ clientId:1, unique:true }`, `{ userId:1, localTsISO:1 }`
+      - `Settings.ts` → `{ _id, geofence:{ lat,lng,radiusMeters }, createdAt }`
+      - (Keep models minimal; we’ll extend later)
+    - `src/schemas.ts` (Zod) for request validation
+    - `src/routes/health.ts` GET `/api/health` → `{ ok:true }`
+    - `src/routes/auth.ts` minimal routes for now (we’ll harden in Prompt 2):
+      - `POST /api/auth/register` (dev seed only if no admin)
+      - `POST /api/auth/login`
+      - `GET /api/me`
+    - `src/routes/attendance.ts` stub endpoints (we’ll flesh out in Prompt 3):
+      - `POST /api/attendance/check-in`, `POST /api/attendance/check-out`
+      - `GET /api/attendance/mine`
+    - `src/routes/admin.ts` stub:
+      - `GET /api/admin/settings/geofence` + `POST` to set it
+    - `src/seed.ts` → if no users, create admin from `ADMIN_EMAIL`/`ADMIN_PASSWORD`
+    - Security middlewares: `helmet`, `cors` (allow client origin), `cookieParser`, JSON body limit 2mb, `morgan('tiny')`
+
+- `/client` (Vite + React + TS + Tailwind):
+  - **Deps:** `react-router-dom`, `axios`, `zod`, `idb`, `clsx`
+  - Tailwind configured (`tailwind.config.ts`, `postcss.config.cjs`, `src/index.css`)
+  - PWA:
+    - `public/manifest.webmanifest` (name, start_url `/`, display `standalone`, icons 192/512, theme/background)
+    - `src/sw.ts` basic app-shell cache + offline fallback `/offline.html`
+    - `src/pwa.ts` register SW + install prompt CTA
+    - `public/offline.html` simple offline page
+  - Routing:
+    - `src/main.tsx`, `src/App.tsx` with routes: `/login`, `/` (Employee Home), `/admin`
+  - Pages/components:
+    - `LoginPage` with email/password → `/api/auth/login` (cookies)
+    - `EmployeeHome` with big **Check In/Out** buttons (UI only now)
+    - `AdminDashboard` card to view/set geofence (lat/lng/radius)
+    - `NavBar`, `Button`, `Card`, toast helper
+  - API client: `src/lib/api.ts` axios instance `withCredentials: true`
+  - **Offline queue (foundation)**:
+    - `src/lib/queue.ts` using `idb` with store `attendanceQueue` to hold pending events
+    - Background Sync stub `'sync-attendance'` (we’ll wire in Prompt 3)
+
+### Env & configuration
+- Replit Secrets to set:
+  - `MONGO_URL` → your MongoDB connection string (Atlas or local)
+  - `MONGO_DB` → database name (e.g., `attendance`)
+  - `JWT_SECRET` → strong random
+  - `CLIENT_URL` → dev origin (Replit preview URL or `http://localhost:5173`)
+  - `ADMIN_EMAIL`, `ADMIN_PASSWORD` for seeding admin
+  - `TZ` (optional, default `Asia/Kolkata`)
+- Mongoose connection options: `{ dbName: process.env.MONGO_DB, autoIndex: true }`
+- Ensure graceful shutdown (`process.on('SIGINT')` → `mongoose.connection.close()`)
+
+### Acceptance criteria (build everything now, no TODOs)
+1) `npm run dev` runs Vite client + Express server; server connects to **MongoDB** successfully.
+2) Visiting the client shows Login → after login, Employee Home; Admin page shows and updates geofence (stored in Mongo).
+3) PWA installs; service worker registers and serves offline shell (`/offline.html`) if network down.
+4) `npm run seed` creates admin if none exists.
+5) `npm run build` bundles client → `server/public`, and `npm start` serves SPA from Express.
+
+### Mongo specifics
+- Use **Mongoose** models + indexes shown above.
+- Add a small `unique` index on `Attendance.clientId` for idempotency in later prompts.
+- Keep `timestamps: true` on schemas where helpful.
+
+### Replit specifics
+- `.replit` auto-installs deps then runs `npm run dev`.
+- `replit.nix` includes `nodejs-20_x` & `bash`.
+- CORS: allow `CLIENT_URL` and Replit preview URL; `credentials: true`.
+
+### When done, show:
+- Folder tree
+- Scripts from each `package.json`
+- Exact **env variables** to set
+- Quick-start steps: seed → login → set geofence → see PWA install
