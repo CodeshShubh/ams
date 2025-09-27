@@ -37,12 +37,23 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Seed database with initial data
-  const mongoUri = process.env.MONGODB_URI;
+  // Seed database with initial data  
+  // Temporarily disable MongoDB for development - will enable after fixing IP whitelist
+  const mongoUri = null; // process.env.MONGODB_URI;
   
   if (mongoUri) {
-    const { seedMongoDB } = await import("./mongodb-seed");
-    await seedMongoDB();
+    try {
+      const { seedMongoDB } = await import("./mongodb-seed");
+      await seedMongoDB();
+    } catch (error: any) {
+      console.warn('⚠️ MongoDB connection failed, falling back to in-memory storage');
+      console.warn('💡 To fix: Add Replit IPs to MongoDB Atlas whitelist or use 0.0.0.0/0 for development');
+      console.warn('🔧 Error:', error?.message || 'Unknown connection error');
+      
+      // Fall back to regular seeding
+      const { seedDatabase } = await import("./seed");
+      await seedDatabase();
+    }
   } else {
     const { seedDatabase } = await import("./seed");
     await seedDatabase();
