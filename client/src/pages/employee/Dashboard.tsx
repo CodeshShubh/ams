@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckInOutButton } from "@/components/CheckInOutButton";
+import { AttendanceCamera } from "@/components/AttendanceCamera";
 import { useAppSelector, useAppDispatch } from "@/store";
 import { 
   selectIsCheckedIn, 
@@ -14,6 +15,8 @@ import {
   checkOut
 } from "@/store/slices/attendanceSlice";
 import { selectUser } from "@/store/slices/authSlice";
+import { selectGeofenceSettings } from "@/store/slices/adminSlice";
+import { useToast } from "@/hooks/use-toast";
 import { Clock, MapPin, Calendar, Timer, Wifi, WifiOff, Camera, AlertTriangle } from "lucide-react";
 import { formatDistance } from "date-fns";
 
@@ -24,11 +27,14 @@ export function EmployeeDashboard() {
   const currentRecord = useAppSelector(selectCurrentRecord);
   const isLoading = useAppSelector(selectAttendanceLoading);
   const error = useAppSelector(selectAttendanceError);
+  const geofenceSettings = useAppSelector(selectGeofenceSettings);
+  const { toast } = useToast();
   
   const [currentTime, setCurrentTime] = useState(new Date());
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isOnline] = useState(navigator.onLine);
+  const [showCamera, setShowCamera] = useState(false);
 
   // Update current time every second
   useEffect(() => {
