@@ -3,22 +3,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, Lock, LogIn } from "lucide-react";
+import { Mail, Lock, LogIn, AlertCircle } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store";
+import { loginUser, selectAuthLoading, selectAuthError } from "@/store/slices/authSlice";
 
-interface LoginPageProps {
-  onLogin?: (email: string, password: string) => void;
-  isLoading?: boolean;
-}
-
-export function LoginPage({ onLogin, isLoading = false }: LoginPageProps) {
+export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const dispatch = useAppDispatch();
+  const isLoading = useAppSelector(selectAuthLoading);
+  const error = useAppSelector(selectAuthError);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (email && password) {
-      onLogin?.(email, password);
       console.log(`Login attempt with email: ${email}`);
+      try {
+        await dispatch(loginUser({ email, password })).unwrap();
+      } catch (error) {
+        console.error("Login failed:", error);
+      }
     }
   };
 
@@ -35,6 +39,12 @@ export function LoginPage({ onLogin, isLoading = false }: LoginPageProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="mb-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              <span className="text-sm text-destructive">{error}</span>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
