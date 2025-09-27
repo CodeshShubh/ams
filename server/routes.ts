@@ -7,6 +7,11 @@ import { insertUserSchema, insertAttendanceRecordSchema, insertGeofenceSettingsS
 import { Request, Response } from "express";
 import { z } from "zod";
 
+// Import MongoDB models and utilities
+import User from "./models/User.js";
+import Attendance from "./models/Attendance.js";
+import GeofenceSettings from "./models/GeofenceSettings.js";
+
 // Validation schemas for API requests
 const loginSchema = z.object({
   email: z.string().email("Invalid email format"),
@@ -33,6 +38,106 @@ const checkOutSchema = z.object({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Health check for new MongoDB API
+  app.get('/api/v2', (req: Request, res: Response) => {
+    res.json({
+      message: 'Attendance Management API v2',
+      version: '2.0.0',
+      status: 'active',
+      database: 'MongoDB',
+      endpoints: {
+        auth: '/api/v2/auth',
+        users: '/api/v2/users',
+        attendance: '/api/v2/attendance',
+        admin: '/api/v2/admin'
+      },
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // New MongoDB-based authentication endpoints
+  app.post('/api/v2/auth/login', async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email and password are required'
+        });
+      }
+
+      // Find user by email
+      const user = await User.findOne({ email });
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Check if user is active
+      if (!user.isActive) {
+        return res.status(401).json({
+          success: false,
+          message: 'Account is inactive. Please contact administrator.'
+        });
+      }
+
+      // Check password
+      const isValidPassword = await user.comparePassword(password);
+      if (!isValidPassword) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Update last login
+      user.lastLogin = new Date();
+      await user.save();
+
+      res.json({
+        success: true,
+        message: 'Login successful',
+        data: {
+          user,
+          token: 'jwt-token-placeholder' // Will implement JWT properly
+        }
+      });
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to login'
+      });
+    }
+  });
+
+  // Get attendance status endpoint
+  app.get('/api/v2/attendance/status', async (req: Request, res: Response) => {
+    try {
+      // For now, return mock data - will implement proper auth later
+      const geofence = await GeofenceSettings.findOne({ isActive: true });
+      
+      res.json({
+        success: true,
+        data: {
+          isCheckedIn: false,
+          geofence,
+          message: 'Attendance status retrieved'
+        }
+      });
+    } catch (error) {
+      console.error('Get attendance status error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to get attendance status'
+      });
+    }
+  });
+
+  // Legacy routes (v1) - keeping for compatibility
   // Authentication routes
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
