@@ -1,4 +1,4 @@
-import { Switch, Route, useLocation } from "wouter";
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -13,10 +13,18 @@ import { selectIsCheckedIn, selectCurrentRecord } from "./store/slices/attendanc
 import { selectAdminStats, selectGeofenceSettings } from "./store/slices/adminSlice";
 import { Header } from "./components/Header";
 import { LoginPage } from "./components/LoginPage";
-import { EmployeeHome } from "./components/EmployeeHome";
-import { AdminDashboard } from "./components/AdminDashboard";
 import { MobileTabBar } from "./components/MobileTabBar";
 import NotFound from "@/pages/not-found";
+
+// Import new pages
+import { EmployeeDashboard } from "./pages/employee/Dashboard";
+import { AttendanceHistory } from "./pages/employee/AttendanceHistory";
+import { EmployeeProfile } from "./pages/employee/Profile";
+import { AdminDashboard } from "./pages/admin/Dashboard";
+import { UserManagement } from "./pages/admin/UserManagement";
+import { Reports } from "./pages/admin/Reports";
+import { Settings } from "./pages/admin/Settings";
+
 import { useEffect } from "react";
 
 function AttendanceApp() {
@@ -27,18 +35,20 @@ function AttendanceApp() {
   const adminStats = useAppSelector(selectAdminStats);
   const geofenceSettings = useAppSelector(selectGeofenceSettings);
   const dispatch = useAppDispatch();
-  const [location, setLocation] = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
     dispatch(logout());
+    navigate('/login');
   };
 
   const getCurrentTab = () => {
-    if (location === "/" || location === "") return "home";
-    if (location === "/admin") return "dashboard";
-    if (location === "/history") return "history";
-    if (location === "/profile") return "profile";
-    if (location === "/settings") return "settings";
+    if (location.pathname === "/" || location.pathname === "") return "home";
+    if (location.pathname === "/admin" || location.pathname.startsWith("/admin")) return "dashboard";
+    if (location.pathname === "/history") return "history";
+    if (location.pathname === "/profile") return "profile";
+    if (location.pathname === "/settings") return "settings";
     return "home";
   };
 
@@ -53,10 +63,10 @@ function AttendanceApp() {
 
   // Auto-redirect logic
   useEffect(() => {
-    if (!isLoading && !user && location !== "/login") {
-      setLocation("/login");
+    if (!isLoading && !user && location.pathname !== "/login") {
+      navigate("/login");
     }
-  }, [user, location, setLocation, isLoading]);
+  }, [user, location.pathname, navigate, isLoading]);
 
   // Show loading spinner while checking authentication
   if (isLoading) {
@@ -72,14 +82,10 @@ function AttendanceApp() {
 
   if (!user) {
     return (
-      <Switch>
-        <Route path="/login">
-          <LoginPage />
-        </Route>
-        <Route>
-          <LoginPage />
-        </Route>
-      </Switch>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
     );
   }
 
@@ -88,83 +94,46 @@ function AttendanceApp() {
       <Header 
         user={user} 
         onLogout={handleLogout}
-        onSettings={() => console.log("Settings clicked")}
+        onSettings={() => navigate('/profile')}
       />
       
       <main className="container mx-auto px-4 py-6 pb-20 md:pb-6">
-        <Switch>
-          <Route path="/">
-            {user.role === "staff" ? (
-              <EmployeeHome 
-                user={{
-                  name: user.name,
-                  lastCheckIn: currentRecord?.checkInTime || undefined,
-                  lastCheckOut: currentRecord?.checkOutTime || undefined,
-                  isCheckedIn: isCheckedIn,
-                  todayHours: currentRecord?.totalHours || undefined
-                }}
-                isOnline={true}
-                currentLocation="Office"
-                geofenceStatus="inside"
-              />
-            ) : (
-              <AdminDashboard 
-                stats={adminStats || {
-                  totalEmployees: 0,
-                  checkedInToday: 0,
-                  pendingApprovals: 0,
-                  avgHoursThisWeek: 0
-                }}
-                geofence={geofenceSettings?.[0] || {
-                  latitude: 0,
-                  longitude: 0,
-                  radius: 100,
-                  address: "Not configured"
-                }}
-              />
-            )}
-          </Route>
+        <Routes>
+          {/* Employee Routes */}
+          {user.role === "staff" && (
+            <>
+              <Route path="/" element={<EmployeeDashboard />} />
+              <Route path="/history" element={<AttendanceHistory />} />
+              <Route path="/profile" element={<EmployeeProfile />} />
+            </>
+          )}
           
-          <Route path="/admin">
-            {user.role === "admin" ? (
-              <AdminDashboard 
-                stats={adminStats || {
-                  totalEmployees: 0,
-                  checkedInToday: 0,
-                  pendingApprovals: 0,
-                  avgHoursThisWeek: 0
-                }}
-                geofence={geofenceSettings?.[0] || {
-                  latitude: 0,
-                  longitude: 0,
-                  radius: 100,
-                  address: "Not configured"
-                }}
-              />
-            ) : (
+          {/* Admin Routes */}
+          {user.role === "admin" && (
+            <>
+              <Route path="/" element={<AdminDashboard />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<UserManagement />} />
+              <Route path="/admin/reports" element={<Reports />} />
+              <Route path="/admin/settings" element={<Settings />} />
+              <Route path="/profile" element={<EmployeeProfile />} />
+            </>
+          )}
+
+          {/* Access Denied for staff trying to access admin routes */}
+          {user.role === "staff" && (
+            <Route path="/admin/*" element={
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-muted-foreground">Access Denied</h2>
                 <p className="text-muted-foreground mt-2">You don't have permission to view this page.</p>
               </div>
-            )}
-          </Route>
+            } />
+          )}
           
-          <Route path="/history">
-            <div className="text-center py-12">
-              <h2 className="text-2xl font-bold">Attendance History</h2>
-              <p className="text-muted-foreground mt-2">Detailed history view coming soon.</p>
-            </div>
-          </Route>
-          
-          <Route path="/profile">
-            <div className="text-center py-12">
-              <h2 className="text-2xl font-bold">Profile Settings</h2>
-              <p className="text-muted-foreground mt-2">Profile management coming soon.</p>
-            </div>
-          </Route>
-          
-          <Route component={NotFound} />
-        </Switch>
+          {/* 404 Route */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </main>
 
       <MobileTabBar activeTab={getCurrentTab()} userRole={user.role} />
@@ -178,7 +147,9 @@ function App() {
       <Provider store={store}>
         <ThemeProvider>
           <TooltipProvider>
-            <AttendanceApp />
+            <Router>
+              <AttendanceApp />
+            </Router>
             <Toaster />
           </TooltipProvider>
         </ThemeProvider>
